@@ -559,12 +559,21 @@ function buildReasonChips(){
 var el = document.getElementById('reasonChips');
 var sub = document.getElementById('subChips');
 if(!el) return;
+if(sub) sub.style.display = 'none';
+// One row per category: heading on the left, its subcategories (when picked) on the right.
+el.style.flexDirection = 'column';
+el.style.flexWrap = 'nowrap';
 el.innerHTML = REASON_PRESETS.map(function(c){
-return '<button type="button" class="reason-chip'+(c===selectedCat?' sel':'')+'" onclick="pickCategory(\''+c+'\')">'+c+'</button>';
-}).join('');
-var subs = selectedCat ? CATEGORIES[selectedCat] : [];
-sub.innerHTML = subs.map(function(x){
+var isSel = (c===selectedCat);
+var row = '<div style="display:flex;align-items:flex-start;gap:10px">'+
+'<button type="button" class="reason-chip'+(isSel?' sel':'')+'" style="flex:0 0 150px;text-align:center" onclick="pickCategory(\''+c+'\')">'+c+'</button>'+
+'<div style="display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0">';
+if(isSel){
+row += CATEGORIES[c].map(function(x){
 return '<button type="button" class="reason-chip'+(x===selectedSub?' sel':'')+'" style="font-size:12px;padding:6px 12px;border-color:#ffd23f" onclick="pickSub(\''+x+'\')">'+x+'</button>';
+}).join('');
+}
+return row + '</div></div>';
 }).join('');
 }
 function pickCategory(c){
