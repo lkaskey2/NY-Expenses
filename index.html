@@ -564,7 +564,7 @@ return '<button type="button" class="reason-chip'+(c===selectedCat?' sel':'')+'"
 }).join('');
 var subs = selectedCat ? CATEGORIES[selectedCat] : [];
 sub.innerHTML = subs.map(function(x){
-return '<button type="button" class="reason-chip'+(x===selectedSub?' sel':'')+'" style="font-size:12px;padding:6px 12px" onclick="pickSub(\''+x+'\')">'+x+'</button>';
+return '<button type="button" class="reason-chip'+(x===selectedSub?' sel':'')+'" style="font-size:12px;padding:6px 12px;border-color:#ffd23f" onclick="pickSub(\''+x+'\')">'+x+'</button>';
 }).join('');
 }
 function pickCategory(c){
