@@ -539,7 +539,7 @@ clearForm();
 showMsg('Edit cancelled', true);
 }
 
-var REASON_PRESETS = ['Gifts','Anniversary','Hotel','Transportation','Restaurant/Bar','Excursion','Theater','Car Rental'];
+var REASON_PRESETS = ['Anniversary','Car Rental','Excursion','Fuel','Gifts','Hotel','Parking/Tolls','Restaurant/Bar','Theater','Transportation'];
 // Retired labels from older entries -> the category they now roll up into.
 var LEGACY_REASONS = {'transport':'Transportation','drinks':'Restaurant/Bar','dinner':'Restaurant/Bar','restaurant':'Restaurant/Bar','bar':'Restaurant/Bar'};
 function buildReasonChips(){
@@ -905,6 +905,7 @@ if(pieces.indexOf(k) > -1) return LEGACY_REASONS[k];
 var keywords = [];
 REASON_PRESETS.forEach(function(p){
 if(p==='Restaurant/Bar'){ keywords.push(['Restaurant',p],['Bar',p]); }
+else if(p==='Parking/Tolls'){ keywords.push(['Parking',p],['Toll',p],['Tolls',p]); }
 else keywords.push([p,p]);
 });
 for(var k in LEGACY_REASONS) keywords.push([k, LEGACY_REASONS[k]]);
