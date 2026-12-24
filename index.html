@@ -539,7 +539,9 @@ clearForm();
 showMsg('Edit cancelled', true);
 }
 
-var REASON_PRESETS = ['Gifts','Anniversary','Dinner','Hotel','Transport','Drinks','Transportation','Restaurant','Bar','Excursion'];
+var REASON_PRESETS = ['Gifts','Anniversary','Hotel','Transportation','Restaurant/Bar','Excursion','Theater','Car Rental'];
+// Retired labels from older entries -> the category they now roll up into.
+var LEGACY_REASONS = {'transport':'Transportation','drinks':'Restaurant/Bar','dinner':'Restaurant/Bar','restaurant':'Restaurant/Bar','bar':'Restaurant/Bar'};
 function buildReasonChips(){
 var el = document.getElementById('reasonChips');
 if(!el) return;
@@ -895,13 +897,21 @@ var pieces = tagPart.split(',').map(function(s){ return s.trim().toLowerCase(); 
 for(var i=0;i<REASON_PRESETS.length;i++){
 if(pieces.indexOf(REASON_PRESETS[i].toLowerCase()) > -1) return REASON_PRESETS[i];
 }
+for(var k in LEGACY_REASONS){
+if(pieces.indexOf(k) > -1) return LEGACY_REASONS[k];
+}
 // No exact tag match (older entry typed freely, no chip used) — fall back
 // to a keyword scan across the whole text.
-for(var i=0;i<REASON_PRESETS.length;i++){
-var p = REASON_PRESETS[i];
-var esc = p.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+var keywords = [];
+REASON_PRESETS.forEach(function(p){
+if(p==='Restaurant/Bar'){ keywords.push(['Restaurant',p],['Bar',p]); }
+else keywords.push([p,p]);
+});
+for(var k in LEGACY_REASONS) keywords.push([k, LEGACY_REASONS[k]]);
+for(var i=0;i<keywords.length;i++){
+var esc = keywords[i][0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 var re = new RegExp('(^|[^a-zA-Z])' + esc + '([^a-zA-Z]|$)', 'i');
-if(re.test(r)) return p;
+if(re.test(r)) return keywords[i][1];
 }
 return 'Other';
 }
