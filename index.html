@@ -146,6 +146,7 @@ border-radius:8px;border:2px solid rgba(255,255,255,.3);background:transparent;c
 <label>Reason</label>
 <div id="reasonChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">
 </div>
+<div id="subChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"></div>
 <input type="text" id="reason" placeholder="e.g. Dinner at Carbone">
 <label>Who paid</label>
 <div class="who">
@@ -503,8 +504,7 @@ payer = ''; settlePayer = ''; settleBalance = 0;
 document.getElementById('payLarry').classList.remove('sel');
 document.getElementById('payLiz').classList.remove('sel');
 var sf = document.getElementById('settle-summary'); if(sf) sf.textContent='';
-document.querySelectorAll('.reason-chip.sel').forEach(function(b){ b.classList.remove('sel'); });
-selectedChips = [];
+resetReasonPick();
 editingRowIndex = null;
 editingType = null;
 var eb = document.getElementById('editBanner'); if(eb) eb.style.display = 'none';
@@ -520,8 +520,7 @@ editingType = r.type || 'expense';
 setType('expense');
 document.getElementById('date').value = r.date;
 document.getElementById('reason').value = r.reason;
-selectedChips = [];
-document.querySelectorAll('.reason-chip.sel').forEach(function(b){ b.classList.remove('sel'); });
+resetReasonPick();
 setPayer(r.whoPaid);
 var splitPct = Math.round((Number(r.split)||0)*100);
 document.getElementById('split').value = splitPct;
@@ -539,33 +538,54 @@ clearForm();
 showMsg('Edit cancelled', true);
 }
 
-var REASON_PRESETS = ['Car Rental','Excursion','Fuel','Gifts','Hotel','Parking/Tolls','Restaurant/Bar','Theater','Transportation'];
-// Retired labels from older entries -> the category they now roll up into.
-var LEGACY_REASONS = {'transport':'Transportation','drinks':'Restaurant/Bar','dinner':'Restaurant/Bar','restaurant':'Restaurant/Bar','bar':'Restaurant/Bar'};
+var CATEGORIES = {
+'Excursion':['Bowling','Experience','Movies','Museum','Theater','Tour'],
+'Gifts':['Gifts for Eli','Gifts for Larry','Gifts for Others'],
+'Restaurant/Bar':[],
+'Standard Travel':['Airfare','Car Rental','Hotel','Uber/Lyft/Taxi'],
+'Transportation':['Car Rental','Fuel','Parking/Tolls']
+};
+var REASON_PRESETS = Object.keys(CATEGORIES);
+// Retired labels from older entries -> [category, subcategory].
+var LEGACY_REASONS = {
+'transport':['Transportation',''],
+'drinks':['Restaurant/Bar',''],'dinner':['Restaurant/Bar',''],'restaurant':['Restaurant/Bar',''],'bar':['Restaurant/Bar',''],
+'hotel':['Standard Travel','Hotel'],
+'car rental':['Transportation','Car Rental'],'fuel':['Transportation','Fuel'],'parking/tolls':['Transportation','Parking/Tolls'],
+'theater':['Excursion','Theater']
+};
+var selectedCat = null, selectedSub = null;
 function buildReasonChips(){
 var el = document.getElementById('reasonChips');
+var sub = document.getElementById('subChips');
 if(!el) return;
-el.innerHTML = REASON_PRESETS.map(function(r){
-return '<button type="button" class="reason-chip" onclick="pickReason(this,\''+r+'\')">'+r+'</button>';
+el.innerHTML = REASON_PRESETS.map(function(c){
+return '<button type="button" class="reason-chip'+(c===selectedCat?' sel':'')+'" onclick="pickCategory(\''+c+'\')">'+c+'</button>';
+}).join('');
+var subs = selectedCat ? CATEGORIES[selectedCat] : [];
+sub.innerHTML = subs.map(function(x){
+return '<button type="button" class="reason-chip'+(x===selectedSub?' sel':'')+'" style="font-size:12px;padding:6px 12px" onclick="pickSub(\''+x+'\')">'+x+'</button>';
 }).join('');
 }
-var selectedChips = [];
-function pickReason(btn, r){
-// Chips are tracked separately and never overwrite what's typed in the free-form box.
-var idx = selectedChips.indexOf(r);
-if(idx > -1){
-selectedChips.splice(idx, 1);
-btn.classList.remove('sel');
-} else {
-selectedChips.push(r);
-btn.classList.add('sel');
+function pickCategory(c){
+// Tap again to deselect. Chips never overwrite what's typed in the free-form box.
+if(selectedCat === c){ selectedCat = null; } else { selectedCat = c; }
+selectedSub = null;
+buildReasonChips();
 }
+function pickSub(x){
+selectedSub = (selectedSub === x) ? null : x;
+buildReasonChips();
+}
+function resetReasonPick(){
+selectedCat = null; selectedSub = null;
+buildReasonChips();
 }
 function combinedReason(){
 var typed = document.getElementById('reason').value.trim();
-var tags = selectedChips.join(', ');
-if(tags && typed) return tags + ' - ' + typed;
-return tags || typed;
+var tag = selectedCat ? (selectedSub ? selectedCat+': '+selectedSub : selectedCat) : '';
+if(tag && typed) return tag + ' - ' + typed;
+return tag || typed;
 }
 
 var lastData = null;
@@ -886,36 +906,46 @@ el.innerHTML=html;
 if(currentTab==='category') renderCategories(data);
 }
 
-function categorizeReason(reason){
+function parseReason(reason){
 var r = (reason||'');
-// Prefer the chip tag(s) actually picked (they sit before " - <typed text>",
-// or make up the whole string if no free text was typed) over any word
-// that happens to appear later in the free-form description.
+// Tags sit before " - <typed text>" (or are the whole string). Format: "Category: Sub".
 var dashIdx = r.indexOf(' - ');
 var tagPart = dashIdx > -1 ? r.slice(0, dashIdx) : r;
-var pieces = tagPart.split(',').map(function(s){ return s.trim().toLowerCase(); });
-for(var i=0;i<REASON_PRESETS.length;i++){
-if(pieces.indexOf(REASON_PRESETS[i].toLowerCase()) > -1) return REASON_PRESETS[i];
+var pieces = tagPart.split(',').map(function(s){ return s.trim(); });
+function findCat(name){
+for(var i=0;i<REASON_PRESETS.length;i++){ if(REASON_PRESETS[i].toLowerCase()===name.toLowerCase()) return REASON_PRESETS[i]; }
+return null;
 }
-for(var k in LEGACY_REASONS){
-if(pieces.indexOf(k) > -1) return LEGACY_REASONS[k];
+for(var p=0;p<pieces.length;p++){
+var piece = pieces[p];
+var colon = piece.indexOf(':');
+var cName = colon > -1 ? piece.slice(0,colon).trim() : piece;
+var sName = colon > -1 ? piece.slice(colon+1).trim() : '';
+var cat = findCat(cName);
+if(cat){
+var sub = '';
+CATEGORIES[cat].forEach(function(x){ if(x.toLowerCase()===sName.toLowerCase()) sub = x; });
+return {cat:cat, sub:sub};
 }
-// No exact tag match (older entry typed freely, no chip used) — fall back
-// to a keyword scan across the whole text.
-var keywords = [];
-REASON_PRESETS.forEach(function(p){
-if(p==='Restaurant/Bar'){ keywords.push(['Restaurant',p],['Bar',p]); }
-else if(p==='Parking/Tolls'){ keywords.push(['Parking',p],['Toll',p],['Tolls',p]); }
-else keywords.push([p,p]);
-});
-for(var k in LEGACY_REASONS) keywords.push([k, LEGACY_REASONS[k]]);
-for(var i=0;i<keywords.length;i++){
-var esc = keywords[i][0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+var leg = LEGACY_REASONS[piece.toLowerCase()];
+if(leg) return {cat:leg[0], sub:leg[1]};
+}
+// No exact tag (older entry typed freely, no chip used) — keyword scan of the whole text.
+var kws = [];
+REASON_PRESETS.forEach(function(c){ kws.push([c, c, '']); });
+kws.push(['Restaurant','Restaurant/Bar',''],['Bar','Restaurant/Bar','']);
+kws.push(['Parking','Transportation','Parking/Tolls'],['Toll','Transportation','Parking/Tolls'],['Tolls','Transportation','Parking/Tolls'],
+['Uber','Standard Travel','Uber/Lyft/Taxi'],['Lyft','Standard Travel','Uber/Lyft/Taxi'],['Taxi','Standard Travel','Uber/Lyft/Taxi']);
+for(var k in LEGACY_REASONS) kws.push([k, LEGACY_REASONS[k][0], LEGACY_REASONS[k][1]]);
+REASON_PRESETS.forEach(function(c){ CATEGORIES[c].forEach(function(x){ kws.push([x, c, x]); }); });
+for(var i=0;i<kws.length;i++){
+var esc = kws[i][0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 var re = new RegExp('(^|[^a-zA-Z])' + esc + '([^a-zA-Z]|$)', 'i');
-if(re.test(r)) return keywords[i][1];
+if(re.test(r)) return {cat:kws[i][1], sub:kws[i][2]};
 }
-return 'Other';
+return {cat:'Other', sub:''};
 }
+function categorizeReason(reason){ return parseReason(reason).cat; }
 
 var expandedCategory = null;
 function renderCategories(data){
@@ -953,6 +983,17 @@ html += '<div class="entry-row" style="align-items:center;cursor:pointer" onclic
 '</div>';
 if(isOpen){
 html += '<div style="padding:4px 0 8px 14px;border-left:2px solid var(--line);margin-left:4px">';
+var subTot = {}, subOrder = [];
+membersByCat[c].forEach(function(r){
+var sb = parseReason(r.reason).sub;
+if(!sb) return;
+if(!subTot[sb]){ subTot[sb] = {cost:0,count:0}; subOrder.push(sb); }
+subTot[sb].cost += Number(r.cost)||0; subTot[sb].count += 1;
+});
+subOrder.sort();
+subOrder.forEach(function(sb){
+html += '<div class="entry-amounts" style="display:flex;justify-content:space-between;padding:4px 0;font-weight:700"><span>'+sb+' ('+subTot[sb].count+')</span><span>'+money(subTot[sb].cost)+'</span></div>';
+});
 membersByCat[c].slice().sort(function(a,b){ return (b.date||'').localeCompare(a.date||''); }).forEach(function(r){
 var rowIdx = allRows.indexOf(r);
 var tag=r.whoPaid==='Larry'?'<span class="tag larry">Larry paid</span>':'<span class="tag liz">Liz paid</span>';
