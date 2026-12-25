@@ -549,7 +549,7 @@ var CATEGORIES = {
 'Excursion':['Bowling','Experience','Movies','Museum','Theater','Tour'],
 'Gifts':['Gifts for Eli','Gifts for Larry','Gifts for Others'],
 'Restaurant/Bar':[],
-'Standard Travel':['Airfare','Car Rental','Hotel','Uber/Lyft/Taxi'],
+'Standard Travel':['Airfare','Car Rental','Hotel'],
 'Transportation':['Fuel','Parking/Tolls','Uber/Lyft/Curb']
 };
 var REASON_PRESETS = Object.keys(CATEGORIES);
@@ -938,6 +938,8 @@ var colon = piece.indexOf(':');
 var cName = colon > -1 ? piece.slice(0,colon).trim() : piece;
 var sName = colon > -1 ? piece.slice(colon+1).trim() : '';
 var cat = findCat(cName);
+// Entries saved while Uber/Lyft/Taxi lived under Standard Travel now roll up into Transportation.
+if(cat==='Standard Travel' && /uber|lyft|taxi|curb/i.test(sName)) return {cat:'Transportation', sub:'Uber/Lyft/Curb'};
 if(cat){
 var sub = '';
 CATEGORIES[cat].forEach(function(x){ if(x.toLowerCase()===sName.toLowerCase()) sub = x; });
@@ -951,7 +953,7 @@ var kws = [];
 REASON_PRESETS.forEach(function(c){ kws.push([c, c, '']); });
 kws.push(['Restaurant','Restaurant/Bar',''],['Bar','Restaurant/Bar','']);
 kws.push(['Parking','Transportation','Parking/Tolls'],['Toll','Transportation','Parking/Tolls'],['Tolls','Transportation','Parking/Tolls'],
-['Curb','Transportation','Uber/Lyft/Curb'],['Uber','Standard Travel','Uber/Lyft/Taxi'],['Lyft','Standard Travel','Uber/Lyft/Taxi'],['Taxi','Standard Travel','Uber/Lyft/Taxi']);
+['Curb','Transportation','Uber/Lyft/Curb'],['Uber','Transportation','Uber/Lyft/Curb'],['Lyft','Transportation','Uber/Lyft/Curb'],['Taxi','Transportation','Uber/Lyft/Curb']);
 for(var k in LEGACY_REASONS) kws.push([k, LEGACY_REASONS[k][0], LEGACY_REASONS[k][1]]);
 REASON_PRESETS.forEach(function(c){ CATEGORIES[c].forEach(function(x){ kws.push([x, c, x]); }); });
 for(var i=0;i<kws.length;i++){
