@@ -526,8 +526,23 @@ editingRowIndex = rowIdx;
 editingType = r.type || 'expense';
 setType('expense');
 document.getElementById('date').value = r.date;
-document.getElementById('reason').value = r.reason;
+// Split the saved reason back into its category/sub buttons and the Notes text,
+// so changing a button replaces the old tag instead of piling a second one on top.
+var rr = String(r.reason||'');
+var di = rr.indexOf(' - ');
+var tagPart = (di>-1 ? rr.slice(0,di) : rr).trim();
+var notePart = di>-1 ? rr.slice(di+3) : '';
+var cPart = tagPart.split(':')[0].trim().toLowerCase();
+var isTag = REASON_PRESETS.some(function(c){ return c.toLowerCase()===cPart; }) || !!LEGACY_REASONS[tagPart.toLowerCase()];
 resetReasonPick();
+if(isTag){
+var pr = parseReason(tagPart);
+selectedCat = pr.cat; selectedSub = pr.sub || null;
+document.getElementById('reason').value = notePart;
+buildReasonChips();
+} else {
+document.getElementById('reason').value = rr;
+}
 setPayer(r.whoPaid);
 var splitPct = Math.round((Number(r.split)||0)*100);
 document.getElementById('split').value = splitPct;
