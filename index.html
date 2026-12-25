@@ -142,12 +142,18 @@ border-radius:8px;border:2px solid rgba(255,255,255,.3);background:transparent;c
 <input type="date" id="date">
 
 <!-- EXPENSE FIELDS -->
-<div id="expense-fields">
+<div id="reason-fields">
 <label>Reason</label>
 <div id="reasonChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">
 </div>
 <div id="subChips" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px"></div>
+</div>
+<!-- NOTES: always visible, for Expense and Settle Up -->
+<div id="notes-wrap" style="margin-bottom:14px">
+<label>Notes</label>
 <input type="text" id="reason" placeholder="e.g. Dinner at Carbone">
+</div>
+<div id="expense-fields">
 <label>Who paid</label>
 <div class="who">
 <button type="button" id="payLarry" onclick="setPayer('Larry')">Larry</button>
@@ -280,6 +286,7 @@ document.getElementById('typeSettle').classList.toggle('sel', t==='settle');
 document.getElementById('typeExpense').innerHTML = (t==='expense' ? '&#10003; ' : '') + '&#128184; Expense';
 document.getElementById('typeSettle').innerHTML = (t==='settle' ? '&#10003; ' : '') + '&#129309; Settle Up';
 document.getElementById('expense-fields').style.display = t==='expense' ? 'block' : 'none';
+document.getElementById('reason-fields').style.display = t==='expense' ? 'block' : 'none';
 document.getElementById('settle-fields').style.display = t==='settle' ? 'block' : 'none';
 document.getElementById('addBtn').textContent = t==='settle' ? '🤝 Record Settle Up' : '➕ Add Expense';
 
@@ -543,7 +550,7 @@ var CATEGORIES = {
 'Gifts':['Gifts for Eli','Gifts for Larry','Gifts for Others'],
 'Restaurant/Bar':[],
 'Standard Travel':['Airfare','Car Rental','Hotel','Uber/Lyft/Taxi'],
-'Transportation':['Fuel','Parking/Tolls']
+'Transportation':['Fuel','Parking/Tolls','Uber/Lyft/Curb']
 };
 var REASON_PRESETS = Object.keys(CATEGORIES);
 // Retired labels from older entries -> [category, subcategory].
@@ -944,7 +951,7 @@ var kws = [];
 REASON_PRESETS.forEach(function(c){ kws.push([c, c, '']); });
 kws.push(['Restaurant','Restaurant/Bar',''],['Bar','Restaurant/Bar','']);
 kws.push(['Parking','Transportation','Parking/Tolls'],['Toll','Transportation','Parking/Tolls'],['Tolls','Transportation','Parking/Tolls'],
-['Uber','Standard Travel','Uber/Lyft/Taxi'],['Lyft','Standard Travel','Uber/Lyft/Taxi'],['Taxi','Standard Travel','Uber/Lyft/Taxi']);
+['Curb','Transportation','Uber/Lyft/Curb'],['Uber','Standard Travel','Uber/Lyft/Taxi'],['Lyft','Standard Travel','Uber/Lyft/Taxi'],['Taxi','Standard Travel','Uber/Lyft/Taxi']);
 for(var k in LEGACY_REASONS) kws.push([k, LEGACY_REASONS[k][0], LEGACY_REASONS[k][1]]);
 REASON_PRESETS.forEach(function(c){ CATEGORIES[c].forEach(function(x){ kws.push([x, c, x]); }); });
 for(var i=0;i<kws.length;i++){
@@ -1051,7 +1058,7 @@ var eReason=combinedReason();
 var eSplitV=document.getElementById('split').value;
 var eCost=document.getElementById('cost').value;
 if(!eDate){showMsg('Pick a date',false);return;}
-if(!eReason){showMsg('Add a reason',false);return;}
+if(!eReason){showMsg('Pick a reason or add a note',false);return;}
 if(!payer){showMsg('Tap who paid',false);return;}
 if(eSplitV===''){showMsg('Enter Larry’s split %',false);return;}
 if(eCost===''){showMsg('Enter a cost',false);return;}
@@ -1083,7 +1090,7 @@ var split = settlePayer === 'Larry' ? 0 : 1;
 var recipient = settlePayer === 'Larry' ? 'Liz' : 'Larry';
 var payload = {
 date: document.getElementById('date').value,
-reason: '🤝 ' + settlePayer + ' settles up with ' + recipient + (settleType==='partial' ? ' (partial)' : ''),
+reason: '🤝 ' + settlePayer + ' settles up with ' + recipient + (settleType==='partial' ? ' (partial)' : '') + (document.getElementById('reason').value.trim() ? ' - ' + document.getElementById('reason').value.trim() : ''),
 whoPaid: settlePayer,
 split: split,
 cost: amt,
@@ -1110,7 +1117,7 @@ var reason=combinedReason();
 var splitV=document.getElementById('split').value;
 var cost=document.getElementById('cost').value;
 if(!date){showMsg('Pick a date',false);return;}
-if(!reason){showMsg('Add a reason',false);return;}
+if(!reason){showMsg('Pick a reason or add a note',false);return;}
 if(!payer){showMsg('Tap who paid',false);return;}
 if(splitV===''){showMsg('Enter Larry\u2019s split %',false);return;}
 if(cost===''){showMsg('Enter a cost',false);return;}
